@@ -3,36 +3,77 @@ from collections import deque
 
 
 def solve_case(rows, h, w):
-    start = goal = None
+    # rows are bytes; find S/G by bytes search.
+    start = goal = -1
     for y, row in enumerate(rows):
-        s = row.find('S')
-        if s != -1:
-            start = (y, s)
-        g = row.find('G')
-        if g != -1:
-            goal = (y, g)
-    if start is None or goal is None:
-        return -1
-    if start == goal:
-        return 0
-    # BFS with a flat distance list (-1 = unvisited); early exit on the goal.
-    dist = [-1] * (h * w)
-    q = deque()
-    sy, sx = start
-    q.append((sy, sx))
-    dist[sy * w + sx] = 0
-    gy, gx = goal
-    while q:
-        y, x = q.popleft()
-        d = dist[y * w + x] + 1
-        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
-            if 0 <= ny < h and 0 <= nx < w:
-                idx = ny * w + nx
-                if dist[idx] == -1 and rows[ny][nx] != '#':
-                    if ny == gy and nx == gx:
-                        return d
-                    dist[idx] = d
-                    q.append((ny, nx))
+        s = row.find(b"S")
+        if s != -1: start = y * w + s
+        g = row.find(b"G")
+        if g != -1: goal = y * w + g
+    if start < 0 or goal < 0: return -1
+    if start == goal: return 0
+    # Bidirectional BFS on flat indices. distA/distB: -1 unvisited else
+    # distance from start / goal. Expand the smaller frontier; a cell reached
+    # from both sides gives total = distA + distB. Expanding one level at a
+    # time and always taking the smaller frontier keeps the first meeting
+    # optimal (standard bidirectional BFS).
+    distA = [-1] * (h * w); distB = [-1] * (h * w)
+    distA[start] = 0; distB[goal] = 0
+    frontA = [start]; frontB = [goal]
+    dA = dB = 0
+    while frontA and frontB:
+        if len(frontA) <= len(frontB):
+            nxt = []
+            for idx in frontA:
+                y, x = divmod(idx, w)
+                nd = dA + 1
+                if y > 0:
+                    n = idx - w
+                    if distA[n] == -1 and rows[y - 1][x] != 35:
+                        if distB[n] != -1: return nd + distB[n]
+                        distA[n] = nd; nxt.append(n)
+                if y + 1 < h:
+                    n = idx + w
+                    if distA[n] == -1 and rows[y + 1][x] != 35:
+                        if distB[n] != -1: return nd + distB[n]
+                        distA[n] = nd; nxt.append(n)
+                if x > 0:
+                    n = idx - 1
+                    if distA[n] == -1 and rows[y][x - 1] != 35:
+                        if distB[n] != -1: return nd + distB[n]
+                        distA[n] = nd; nxt.append(n)
+                if x + 1 < w:
+                    n = idx + 1
+                    if distA[n] == -1 and rows[y][x + 1] != 35:
+                        if distB[n] != -1: return nd + distB[n]
+                        distA[n] = nd; nxt.append(n)
+            frontA = nxt; dA += 1
+        else:
+            nxt = []
+            for idx in frontB:
+                y, x = divmod(idx, w)
+                nd = dB + 1
+                if y > 0:
+                    n = idx - w
+                    if distB[n] == -1 and rows[y - 1][x] != 35:
+                        if distA[n] != -1: return nd + distA[n]
+                        distB[n] = nd; nxt.append(n)
+                if y + 1 < h:
+                    n = idx + w
+                    if distB[n] == -1 and rows[y + 1][x] != 35:
+                        if distA[n] != -1: return nd + distA[n]
+                        distB[n] = nd; nxt.append(n)
+                if x > 0:
+                    n = idx - 1
+                    if distB[n] == -1 and rows[y][x - 1] != 35:
+                        if distA[n] != -1: return nd + distA[n]
+                        distB[n] = nd; nxt.append(n)
+                if x + 1 < w:
+                    n = idx + 1
+                    if distB[n] == -1 and rows[y][x + 1] != 35:
+                        if distA[n] != -1: return nd + distA[n]
+                        distB[n] = nd; nxt.append(n)
+            frontB = nxt; dB += 1
     return -1
 
 
@@ -56,7 +97,7 @@ def main():
             out.append('-1')
             continue
         h, w = int(parts[0]), int(parts[1])
-        rows = [lines[pos + i].decode('latin-1') for i in range(h)]
+        rows = list(lines[pos:pos + h])
         pos += h
         out.append(str(solve_case(rows, h, w)))
     os.makedirs(out_dir, exist_ok=True)
