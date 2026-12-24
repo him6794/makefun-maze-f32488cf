@@ -1,4 +1,4 @@
-import sys
+import os, sys
 from collections import deque
 
 
@@ -37,7 +37,11 @@ def solve_case(rows, h, w):
 
 
 def main():
-    lines = sys.stdin.buffer.read().splitlines()
+    in_dir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    name = next((fn for fn in sorted(os.listdir(in_dir)) if fn.endswith(".in")), None)
+    if name is None: return
+    lines = open(os.path.join(in_dir, name), "rb").read().splitlines()
     if not lines:
         return
     t = int(lines[0])
@@ -55,7 +59,8 @@ def main():
         rows = [lines[pos + i].decode('latin-1') for i in range(h)]
         pos += h
         out.append(str(solve_case(rows, h, w)))
-    sys.stdout.write('\n'.join(out) + ('\n' if out else ''))
+    os.makedirs(out_dir, exist_ok=True)
+    open(os.path.join(out_dir, name[:-3] + ".out"), "w").write('\n'.join(out) + ('\n' if out else ''))
 
 
 if __name__ == '__main__':
