@@ -30,19 +30,43 @@ def solve_case(rows, h, w):
             nxt = []
             for idx in frontA:
                 nd = dA + 1
-                for n in (idx - W, idx + W, idx - 1, idx + 1):
-                    if distA[n] == -1 and grid[n] != 35:
-                        if distB[n] != -1: return nd + distB[n]
-                        distA[n] = nd; nxt.append(n)
+                n = idx - W
+                if distA[n] == -1 and grid[n] != 35:
+                    if distB[n] != -1: return nd + distB[n]
+                    distA[n] = nd; nxt.append(n)
+                n = idx + W
+                if distA[n] == -1 and grid[n] != 35:
+                    if distB[n] != -1: return nd + distB[n]
+                    distA[n] = nd; nxt.append(n)
+                n = idx - 1
+                if distA[n] == -1 and grid[n] != 35:
+                    if distB[n] != -1: return nd + distB[n]
+                    distA[n] = nd; nxt.append(n)
+                n = idx + 1
+                if distA[n] == -1 and grid[n] != 35:
+                    if distB[n] != -1: return nd + distB[n]
+                    distA[n] = nd; nxt.append(n)
             frontA = nxt; dA += 1
         else:
             nxt = []
             for idx in frontB:
                 nd = dB + 1
-                for n in (idx - W, idx + W, idx - 1, idx + 1):
-                    if distB[n] == -1 and grid[n] != 35:
-                        if distA[n] != -1: return nd + distA[n]
-                        distB[n] = nd; nxt.append(n)
+                n = idx - W
+                if distB[n] == -1 and grid[n] != 35:
+                    if distA[n] != -1: return nd + distA[n]
+                    distB[n] = nd; nxt.append(n)
+                n = idx + W
+                if distB[n] == -1 and grid[n] != 35:
+                    if distA[n] != -1: return nd + distA[n]
+                    distB[n] = nd; nxt.append(n)
+                n = idx - 1
+                if distB[n] == -1 and grid[n] != 35:
+                    if distA[n] != -1: return nd + distA[n]
+                    distB[n] = nd; nxt.append(n)
+                n = idx + 1
+                if distB[n] == -1 and grid[n] != 35:
+                    if distA[n] != -1: return nd + distA[n]
+                    distB[n] = nd; nxt.append(n)
             frontB = nxt; dB += 1
     return -1
 
