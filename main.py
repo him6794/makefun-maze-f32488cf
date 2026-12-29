@@ -4,20 +4,24 @@ from collections import deque
 
 def solve_case(rows, h, w):
     # rows are bytes; find S/G by bytes search.
-    start = goal = -1
+    start = goal = None
     for y, row in enumerate(rows):
         s = row.find(b"S")
-        if s != -1: start = y * w + s
+        if s != -1: start = (y, s)
         g = row.find(b"G")
-        if g != -1: goal = y * w + g
-    if start < 0 or goal < 0: return -1
+        if g != -1: goal = (y, g)
+    if start is None or goal is None: return -1
     if start == goal: return 0
-    # Bidirectional BFS on flat indices. distA/distB: -1 unvisited else
-    # distance from start / goal. Expand the smaller frontier; a cell reached
-    # from both sides gives total = distA + distB. Expanding one level at a
-    # time and always taking the smaller frontier keeps the first meeting
-    # optimal (standard bidirectional BFS).
-    distA = [-1] * (h * w); distB = [-1] * (h * w)
+    # Padded flat grid: border cells are walls (byte 35), so neighbour
+    # expansion needs no bounds checks. Bidirectional BFS, smaller
+    # frontier expanded one level at a time.
+    W = w + 2
+    grid = bytearray(b"#" * (W * (h + 2)))
+    for y in range(h):
+        grid[(y + 1) * W + 1:(y + 1) * W + 1 + w] = rows[y]
+    start = (start[0] + 1) * W + (start[1] + 1)
+    goal = (goal[0] + 1) * W + (goal[1] + 1)
+    distA = [-1] * (W * (h + 2)); distB = [-1] * (W * (h + 2))
     distA[start] = 0; distB[goal] = 0
     frontA = [start]; frontB = [goal]
     dA = dB = 0
@@ -25,52 +29,18 @@ def solve_case(rows, h, w):
         if len(frontA) <= len(frontB):
             nxt = []
             for idx in frontA:
-                y, x = divmod(idx, w)
                 nd = dA + 1
-                if y > 0:
-                    n = idx - w
-                    if distA[n] == -1 and rows[y - 1][x] != 35:
-                        if distB[n] != -1: return nd + distB[n]
-                        distA[n] = nd; nxt.append(n)
-                if y + 1 < h:
-                    n = idx + w
-                    if distA[n] == -1 and rows[y + 1][x] != 35:
-                        if distB[n] != -1: return nd + distB[n]
-                        distA[n] = nd; nxt.append(n)
-                if x > 0:
-                    n = idx - 1
-                    if distA[n] == -1 and rows[y][x - 1] != 35:
-                        if distB[n] != -1: return nd + distB[n]
-                        distA[n] = nd; nxt.append(n)
-                if x + 1 < w:
-                    n = idx + 1
-                    if distA[n] == -1 and rows[y][x + 1] != 35:
+                for n in (idx - W, idx + W, idx - 1, idx + 1):
+                    if distA[n] == -1 and grid[n] != 35:
                         if distB[n] != -1: return nd + distB[n]
                         distA[n] = nd; nxt.append(n)
             frontA = nxt; dA += 1
         else:
             nxt = []
             for idx in frontB:
-                y, x = divmod(idx, w)
                 nd = dB + 1
-                if y > 0:
-                    n = idx - w
-                    if distB[n] == -1 and rows[y - 1][x] != 35:
-                        if distA[n] != -1: return nd + distA[n]
-                        distB[n] = nd; nxt.append(n)
-                if y + 1 < h:
-                    n = idx + w
-                    if distB[n] == -1 and rows[y + 1][x] != 35:
-                        if distA[n] != -1: return nd + distA[n]
-                        distB[n] = nd; nxt.append(n)
-                if x > 0:
-                    n = idx - 1
-                    if distB[n] == -1 and rows[y][x - 1] != 35:
-                        if distA[n] != -1: return nd + distA[n]
-                        distB[n] = nd; nxt.append(n)
-                if x + 1 < w:
-                    n = idx + 1
-                    if distB[n] == -1 and rows[y][x + 1] != 35:
+                for n in (idx - W, idx + W, idx - 1, idx + 1):
+                    if distB[n] == -1 and grid[n] != 35:
                         if distA[n] != -1: return nd + distA[n]
                         distB[n] = nd; nxt.append(n)
             frontB = nxt; dB += 1
